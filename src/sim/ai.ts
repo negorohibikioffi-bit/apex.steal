@@ -118,7 +118,7 @@ export class AIBrain {
     } else if (engaged) {
       const knownVisible = seen!.vis && m.time - seen!.firstSeen >= this.d.react;
       if (!this.canShoot()) this.mode = this.lootScoreNow() >= 3 && this.pickLootNear(30, a) ? 'loot' : 'flee';
-      else if (hpFrac < 0.32 && !this.canWin()) this.mode = 'flee';
+      else if (hpFrac < 0.32 && !this.canWin() && !(m.zone && m.zone.r < 25)) this.mode = 'flee';
       else if (this.shouldCover(hpFrac, knownVisible)) this.mode = 'cover';
       else this.mode = 'engage';
     } else if (this.needHeal() && this.safe()) this.mode = 'heal';
@@ -414,7 +414,17 @@ export class AIBrain {
     // 敵と反対方向の遮蔽/味方方向へ
     const mate = m.teamMates(a).find(x => x.state === 'alive');
     const awayX = a.x - (mem.x - a.x), awayZ = a.z - (mem.z - a.z);
-    const gx = mate ? (mate.x + awayX) / 2 : awayX, gz = mate ? (mate.z + awayZ) / 2 : awayZ;
+    let gx = mate ? (mate.x + awayX) / 2 : awayX, gz = mate ? (mate.z + awayZ) / 2 : awayZ;
+    // 逃走先は安全地帯の内側に限定する (縁に出ていたら中心へ)
+    const zn = m.zone;
+    if (zn) {
+      const dx = gx - zn.nx, dz = gz - zn.nz, d = Math.hypot(dx, dz) || 1;
+      const lim = Math.max(5, zn.nr - 12);
+      if (d > lim) { gx = zn.nx + (dx / d) * lim; gz = zn.nz + (dz / d) * lim; }
+      if (this.zoneMargin() > -6) { gx = zn.nx; gz = zn.nz; }
+    }
+    // 見られていない間に回復する
+    if (!mem.vis && !a.heal && a.pickAutoHeal() && m.time - a.lastHitT > 1.5) { c.crouch = true; c.heal = 'auto'; return; }
     this.goTo(gx, gz, 3, true);
     c.sprint = true;
     if (mem.vis && tgt) {

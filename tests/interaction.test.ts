@@ -76,3 +76,34 @@ describe('interaction', () => {
     expect(m.pings.length).toBe(0);
   });
 });
+
+describe('AI perception', () => {
+  it('does not know an enemy behind a solid wall (no wall-hack), but sees it once the wall is gone', () => {
+    const m = new Match({ mode: 'royale', players: 12, difficulty: 'hard', seed: 12, heroId: 'mio', playerName: 'T' });
+    for (const a of m.actors) { a.phase = 'ground'; a.x = 200 + (a.id % 4) * 6; a.z = 200 + Math.floor(a.id / 4) * 6; a.y = m.world.heightAt(a.x, a.z); a.ai && (a.ai.cmd.fire = false); }
+    m.player.isPlayer = false;
+    const wall = m.world.boxes.find(b => b.mat === 'wall' && b.minY < -1 && b.maxY - b.minY > 5 && b.maxX - b.minX > 6 && b.maxZ - b.minZ < 1 && b.maxZ - b.minZ > 0.2)!;
+    const cx = (wall.minX + wall.maxX) / 2;
+    const y = m.world.heightAt(cx, wall.minZ);
+    const watcher = m.actors.find(a => a.team === 1)!;
+    const hidden = m.actors.find(a => a.team === 2)!;
+    // 他の全員を遠くへ
+    for (const a of m.actors) if (a !== watcher && a !== hidden) { a.x = -230; a.z = -230 + a.id; a.y = m.world.heightAt(a.x, a.z); a.state = 'dead'; }
+    watcher.x = cx; watcher.z = wall.maxZ + 4; watcher.y = y; watcher.yaw = 0; // 北(壁側)を向く
+    hidden.x = cx; hidden.z = wall.minZ - 4; hidden.y = y;
+    for (let i = 0; i < 60 * 3; i++) { watcher.state = 'alive'; watcher.x = cx; watcher.z = wall.maxZ + 4; watcher.y = y; hidden.x = cx; hidden.z = wall.minZ - 4; hidden.y = y; hidden.vx = hidden.vz = 0; m.update(1 / 60); }
+    const mem = (watcher.ai as unknown as { mem: Map<number, { vis: boolean }> }).mem;
+    expect(mem.has(hidden.id)).toBe(false);
+    // 対照実験: 見通しの良い場所で正面にいれば視認する
+    let spot: { x: number; z: number } | null = null;
+    for (let x = -200; x <= 200 && !spot; x += 7) {
+      const z = -60;
+      const e0 = { x, y: m.world.heightAt(x, z) + 1.6, z }, e1 = { x, y: m.world.heightAt(x, z - 15) + 1.2, z: z - 15 };
+      if (m.world.los(e0, e1) && m.nav.walkable(x, z) && m.nav.walkable(x, z - 15)) spot = { x, z };
+    }
+    expect(spot).not.toBeNull();
+    const W = () => { watcher.x = spot!.x; watcher.z = spot!.z; watcher.y = m.world.heightAt(spot!.x, spot!.z); watcher.yaw = 0; hidden.x = spot!.x; hidden.z = spot!.z - 15; hidden.y = m.world.heightAt(hidden.x, hidden.z); hidden.vx = hidden.vz = 0; };
+    for (let i = 0; i < 60 * 2; i++) { W(); m.update(1 / 60); }
+    expect(mem.has(hidden.id)).toBe(true);
+  });
+});

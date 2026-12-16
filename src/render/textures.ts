@@ -55,9 +55,9 @@ export function corrugatedTexture(base: string): THREE.Texture {
 }
 export function rockTexture(): THREE.Texture {
   const [c, g] = canvas(256, 256);
-  g.fillStyle = '#716f8a'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#cfcde0'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 120; i++) {
-    g.fillStyle = `rgba(${20 + Math.random() * 60},${20 + Math.random() * 50},${40 + Math.random() * 60},0.18)`;
+    g.fillStyle = `rgba(${60 + Math.random() * 60},${60 + Math.random() * 50},${90 + Math.random() * 60},0.22)`;
     const x = Math.random() * 256, y = Math.random() * 256, r = 8 + Math.random() * 30;
     g.beginPath(); g.ellipse(x, y, r, r * 0.6, Math.random() * 3, 0, 7); g.fill();
   }

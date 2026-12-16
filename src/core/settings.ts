@@ -19,8 +19,8 @@ export const ESSENTIAL: Action[] = ['forward', 'back', 'left', 'right', 'jump', 
 export type Bindings = Record<Action, string>;
 export const DEFAULT_BINDINGS: Bindings = {
   forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', crouch: 'KeyC', sprint: 'ShiftLeft',
-  fire: 'Mouse0', ads: 'Mouse1', reload: 'KeyR', weapon1: 'Digit1', weapon2: 'Digit2', interact: 'KeyE',
-  ability: 'KeyQ', ultimate: 'KeyZ', ping: 'Mouse2', inventory: 'Tab', map: 'KeyM', autoHeal: 'KeyH',
+  fire: 'Mouse0', ads: 'Mouse2', reload: 'KeyR', weapon1: 'Digit1', weapon2: 'Digit2', interact: 'KeyE',
+  ability: 'KeyQ', ultimate: 'KeyZ', ping: 'Mouse1', inventory: 'Tab', map: 'KeyM', autoHeal: 'KeyH',
   heal1: 'Digit4', heal2: 'Digit5', heal3: 'Digit6', heal4: 'Digit7',
 };
 /** 固定キー(割り当て不可): Esc=ポーズ, Backquote=開発メニュー */
@@ -120,7 +120,7 @@ export function missingEssentials(s: Settings): Action[] {
 
 export function codeLabel(code: string): string {
   if (!code) return '未設定';
-  if (code.startsWith('Mouse')) return ['左クリック', '右クリック', '中クリック', 'マウス4', 'マウス5'][+code.slice(5)] ?? code;
+  if (code.startsWith('Mouse')) return ['左クリック', '中クリック', '右クリック', 'マウス4', 'マウス5'][+code.slice(5)] ?? code;
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
   const map: Record<string, string> = {

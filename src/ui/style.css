@@ -1,5 +1,3 @@
-@import '@fontsource/noto-sans-jp/400.css';
-@import '@fontsource/noto-sans-jp/700.css';
 
 :root {
   --bg: #060a12; --bg2: #0b1220; --panel: rgba(10, 16, 32, 0.82); --line: rgba(56, 232, 255, 0.32);
