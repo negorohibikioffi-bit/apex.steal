@@ -9,7 +9,12 @@ Three.js + TypeScript + Vite で構築しており、**画像・音声・モデ�
 
 ![ロビー](docs/screenshots/lobby.jpg)
 
-## 遊び方 (3ステップ)
+## すぐ遊ぶ (ビルド不要)
+
+**`dist/index.html` をダブルクリックして Chrome / Edge で開くだけで遊べます** (`file://` で動作確認済み。サーバー不要)。
+リポジトリを丸ごとダウンロードし、`dist/` フォルダの中身を崩さずに置いてください。
+
+## 遊び方 (開発用)
 
 ```bash
 npm install          # 依存関係 (バージョン固定済み)

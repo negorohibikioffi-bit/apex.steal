@@ -12,10 +12,19 @@ const stripWoff = (): Plugin => ({
   },
 });
 
+/** file:// で直接開けるよう、ESM ではなく通常の <script defer> として読み込ませる */
+const classicScript = (): Plugin => ({
+  name: 'classic-script',
+  enforce: 'post',
+  transformIndexHtml(html) {
+    return html.replace(/<script type="module" crossorigin/g, '<script defer').replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"');
+  },
+});
+
 export default defineConfig({
   base: './',
-  plugins: [stripWoff()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500, sourcemap: false },
+  plugins: [stripWoff(), classicScript()],
+  build: { target: 'es2022', chunkSizeWarningLimit: 1500, sourcemap: false, rollupOptions: { output: { format: 'iife', inlineDynamicImports: true } } },
   server: { host: '0.0.0.0', port: 5173 },
   test: { include: ['tests/**/*.test.ts'], environment: 'node' },
 });
