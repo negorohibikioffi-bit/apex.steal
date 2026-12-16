@@ -45,6 +45,8 @@ export class App {
   screenEl: HTMLElement | null = null;
   overlay: HTMLElement | null = null;
   wipe = h('div', { id: 'wipe' });
+  lockHint = h('div', { class: 'press hidden', style: { position: 'absolute', left: '50%', transform: 'translateX(-50%)', top: '78%', fontSize: '16px', padding: '8px 22px', pointerEvents: 'none', zIndex: '5' } }, '画面をクリックして操作を開始 (マウスをロック)');
+  private lockHintT = 0;
   envTex!: THREE.Texture;
   paused = false;
   invOpen = false;
@@ -102,7 +104,7 @@ export class App {
       if (!locked && this.screen === 'match' && !this.expectUnlock && !this.paused && !this.invOpen && !this.mapOpen && !this.resultShown) this.setPaused(true);
       this.expectUnlock = false;
     };
-    this.uiRoot.append(this.wipe);
+    this.uiRoot.append(this.lockHint, this.wipe);
     this.dev = new DevMenu(this);
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('blur', () => { if (this.screen === 'match' && !this.paused && !this.resultShown) this.setPaused(true); this.input.clear(); this.capHold = false; });
@@ -115,8 +117,8 @@ export class App {
       const t = e.target as HTMLElement;
       if (t.closest?.('.btn:not(:disabled), .card, .item')) { this.audio.unlock(); this.audio.ui('click'); }
     }, true);
-    window.addEventListener('keydown', e => { this.audio.unlock(); if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') this.onArrow(e.code === 'ArrowRight' ? 1 : -1); });
-    window.addEventListener('pointerdown', () => this.audio.unlock(), { once: false });
+    window.addEventListener('keydown', e => { this.audio.unlock(); this.music.tryResume(); if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') this.onArrow(e.code === 'ArrowRight' ? 1 : -1); });
+    window.addEventListener('pointerdown', () => { this.audio.unlock(); this.music.tryResume(); }, { once: false });
     this.applySettings();
     this.resize();
     this.lobbyRefresh();
@@ -174,7 +176,8 @@ export class App {
   showTitle(): void {
     this.screen = 'title';
     this.input.enabled = false;
-    this.music.play(this.audio.ready ? 'lobby' : 'none');
+    this.lockHint.classList.add('hidden');
+    this.music.play('lobby');
     this.setScreenEl(buildTitle(this));
   }
   lobbyRefresh(): void {
@@ -262,6 +265,7 @@ export class App {
   }
   disposeMatch(): void {
     this.hud?.dispose(); this.hud = null;
+    this.lockHint.classList.add('hidden'); this.lockHintT = 0;
     this.view?.dispose(); this.view = null;
     this.match = null;
     this.defeatEl?.remove(); this.defeatEl = null;
@@ -574,6 +578,10 @@ export class App {
       if (m.state === 'ended' && m.winnerTeam === 0 && !this.resultShown) { /* 勝利演出は HUD が表示 */ }
       // 自動検証/デバッグ用: 開発中の自動カメラ等はなし
       if (!m.training && m.result && !this.resultShown && !this.defeatEl && m.state === 'ended' && m.winnerTeam !== 0 && !this.endTimer) this.onMatchEnd();
+      // ポインターロックが外れたままなら、クリックで開始するよう案内
+      const needLock = this.input.enabled && !this.input.locked && !this.paused && !this.freeCam;
+      this.lockHintT = needLock ? this.lockHintT + dtReal : 0;
+      this.lockHint.classList.toggle('hidden', this.lockHintT < 1.2);
       void this.lastToggleT; void this.lastAbilityReady; void this.lowFpsT;
     }
     // 入力の毎フレーム処理 (ロビー等)

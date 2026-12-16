@@ -29,20 +29,24 @@ export function buildSettings(app: App): HTMLElement {
 
   let listening: { action: Action; btn: HTMLElement } | null = null;
   const warn = h('div', { class: 'warn' });
-  const onKey = (e: KeyboardEvent) => {
-    if (!listening) return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.code === 'Escape') { stop(); return; }
+  // キー入力は Input の生キーフックで受け取る (Esc が先にポーズ処理へ流れないようにする)
+  const onRaw = (e: KeyboardEvent): boolean => {
+    if (!listening) return false;
+    if (e.code === 'Escape') { stop(); return true; }
     assign(e.code);
+    return true;
   };
   const onMouse = (e: MouseEvent) => {
     if (!listening) return;
-    if ((e.target as HTMLElement).closest('.keybtn')) { return; }
+    const t = e.target as HTMLElement;
+    if (t.closest('.keybtn')) { return; }
+    // 他のボタン等を左クリックした場合は「入力待ち」を解除するだけ (誤って左クリックが割り当てられないように)
+    if (e.button === 0 && t.closest('button, input, select, .btn')) { stop(); return; }
     e.preventDefault(); e.stopPropagation();
     assign('Mouse' + e.button);
   };
   const stop = () => {
-    window.removeEventListener('keydown', onKey, true); window.removeEventListener('mousedown', onMouse, true);
+    app.input.onRawKey = undefined; window.removeEventListener('mousedown', onMouse, true);
     listening?.btn.classList.remove('listening'); listening = null; renderKeys();
   };
   const assign = (code: string) => {
@@ -62,7 +66,7 @@ export function buildSettings(app: App): HTMLElement {
       b.addEventListener('click', () => {
         if (listening) stop();
         listening = { action: a, btn: b }; b.classList.add('listening'); b.textContent = '入力待ち...(Escで取消)';
-        window.addEventListener('keydown', onKey, true); window.addEventListener('mousedown', onMouse, true);
+        app.input.onRawKey = onRaw; window.addEventListener('mousedown', onMouse, true);
       });
       const clr = h('button', { class: 'btn small ghost', title: '割り当て解除', onClick: () => { s().bindings[a] = ''; if (ESSENTIAL.includes(a)) { warn.textContent = `「${ACTION_LABELS[a]}」は必須操作のため未設定のままにはできません。`; s().bindings[a] = DEFAULT_BINDINGS[a]; const dup = ACTION_ORDER.find(x => x !== a && s().bindings[x] === s().bindings[a]); if (dup) s().bindings[dup] = ''; } commit(); renderKeys(); } }, '×');
       keyList.append(h('div', { class: 'set-row' }, h('label', {}, ACTION_LABELS[a]), b, clr));

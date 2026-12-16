@@ -15,7 +15,14 @@ export class Music {
 
   setTension(v: number): void { this.tension = Math.max(0, Math.min(1, v)); }
 
+  private want: Track | null = null;
+  /** 音声の初期化(ユーザー操作)後に、保留していた曲を開始する */
+  tryResume(): void {
+    if (this.want && this.a.ctx) { const w = this.want; this.want = null; this.track = 'none'; this.play(w); }
+  }
   play(t: Track): void {
+    if (!this.a.ctx) { this.want = t === 'none' ? null : t; return; }
+    this.want = null;
     if (t === this.track) return;
     this.track = t;
     this.stopPads();
