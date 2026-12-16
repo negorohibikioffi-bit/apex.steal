@@ -403,7 +403,7 @@ export class Actor implements Body {
     for (const b of list) {
       if (px <= b.minX || px >= b.maxX || pz <= b.minZ || pz >= b.maxZ) continue;
       const rel = b.maxY - this.y;
-      const maxRel = this.grounded ? (jumping ? 1.55 : 1.25) : 1.75;
+      const maxRel = this.grounded ? (jumping ? 1.5 : 1.25) : 1.3;
       if (rel < 0.62 || rel > maxRel) continue;
       if (b.minY > this.y + 1.0) continue;
       if (!best || b.maxY > best.maxY) best = b;

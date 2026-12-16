@@ -37,8 +37,6 @@ export class WorldView {
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
   fog: THREE.Fog;
-  terrainMesh!: THREE.Mesh;
-  binViews: { group: THREE.Group; lid: THREE.Object3D; light: THREE.Mesh; opened: number }[] = [];
   private shadowSize = 1024;
   private props = new THREE.Group();
   tod: TimeOfDay = 'day';
@@ -102,44 +100,53 @@ export class WorldView {
   // ------------------------------------------------------------ 地形
   private buildTerrain(): void {
     const w = this.map.world;
-    const size = (HALF + 70) * 2, seg = 300;
-    const g = new THREE.PlaneGeometry(size, size, seg, seg);
-    g.rotateX(-Math.PI / 2);
-    const pos = g.attributes.position as THREE.BufferAttribute;
-    const col = new Float32Array(pos.count * 3);
+    const size = (HALF + 70) * 2, N = 8, seg = 36;
+    const cs = size / N;
     const c = new THREE.Color();
     const grassA = new THREE.Color(0x3fb083), grassB = new THREE.Color(0x2a8c7a), rock = new THREE.Color(0x6f6b88);
     const rift = new THREE.Color(0x3a2f66), pad = new THREE.Color(0x56627a), sand = new THREE.Color(0xb7a57a);
     const train = this.map.isTraining;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i);
-      const px = Math.max(-HALF - 40, Math.min(HALF + 40, x)), pz = Math.max(-HALF - 40, Math.min(HALF + 40, z));
-      const h = w.heightAt(x, z);
-      pos.setY(i, h);
-      if (train) { c.set(0x44506a); const n = hash(Math.floor(x * 2), 0, Math.floor(z * 2)); c.multiplyScalar(0.9 + n * 0.12); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; continue; }
-      const e = 0.8;
-      const sl = Math.max(Math.abs(w.heightAt(px + e, pz) - w.heightAt(px - e, pz)), Math.abs(w.heightAt(px, pz + e) - w.heightAt(px, pz - e))) / (2 * e);
-      const n = hash(Math.floor(x / 3), 1, Math.floor(z / 3));
-      c.copy(grassA).lerp(grassB, n * 0.8 + Math.sin(x * 0.03) * 0.2);
-      if (h < -2) c.lerp(rift, smoothstep(-2, -9, h));
-      if (h > 6) c.lerp(sand, smoothstep(6, 12, h) * 0.4);
-      c.lerp(rock, smoothstep(0.35, 0.75, sl));
-      // 拠点パッドは明るいタイル色
-      for (const p of w.terrain.pads) {
-        const d = Math.hypot(x - p.x, z - p.z);
-        if (d < p.r) c.lerp(pad, 0.7 * (p.name ? 1 : 0.5));
-        else if (d < p.r + p.blend * 0.5) c.lerp(pad, 0.2);
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.terrainGroup = new THREE.Group();
+    for (let cz = 0; cz < N; cz++) {
+      for (let cx = 0; cx < N; cx++) {
+        const g = new THREE.PlaneGeometry(cs, cs, seg, seg);
+        g.rotateX(-Math.PI / 2);
+        g.translate(-size / 2 + (cx + 0.5) * cs, 0, -size / 2 + (cz + 0.5) * cs);
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        const col = new Float32Array(pos.count * 3);
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), z = pos.getZ(i);
+          const px = Math.max(-HALF - 40, Math.min(HALF + 40, x)), pz = Math.max(-HALF - 40, Math.min(HALF + 40, z));
+          const h = w.heightAt(x, z);
+          pos.setY(i, h);
+          if (train) { c.set(0x44506a); c.multiplyScalar(0.9 + hash(Math.floor(x * 2), 0, Math.floor(z * 2)) * 0.12); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; continue; }
+          const e = 0.8;
+          const sl = Math.max(Math.abs(w.heightAt(px + e, pz) - w.heightAt(px - e, pz)), Math.abs(w.heightAt(px, pz + e) - w.heightAt(px, pz - e))) / (2 * e);
+          const n = hash(Math.floor(x / 3), 1, Math.floor(z / 3));
+          c.copy(grassA).lerp(grassB, n * 0.8 + Math.sin(x * 0.03) * 0.2);
+          if (h < -2) c.lerp(rift, smoothstep(-2, -9, h));
+          if (h > 6) c.lerp(sand, smoothstep(6, 12, h) * 0.4);
+          c.lerp(rock, smoothstep(0.35, 0.75, sl));
+          for (const p of w.terrain.pads) {
+            const d = Math.hypot(x - p.x, z - p.z);
+            if (d < p.r) c.lerp(pad, 0.7 * (p.name ? 1 : 0.5));
+            else if (d < p.r + p.blend * 0.5) c.lerp(pad, 0.2);
+          }
+          c.multiplyScalar(0.92 + hash(Math.floor(x), 2, Math.floor(z)) * 0.14);
+          col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.computeVertexNormals();
+        g.computeBoundingSphere();
+        const m = new THREE.Mesh(g, mat);
+        m.receiveShadow = true;
+        this.terrainGroup.add(m);
       }
-      c.multiplyScalar(0.92 + hash(Math.floor(x), 2, Math.floor(z)) * 0.14);
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.computeVertexNormals();
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.terrainMesh = new THREE.Mesh(g, m);
-    this.terrainMesh.receiveShadow = true;
-    this.group.add(this.terrainMesh);
+    this.group.add(this.terrainGroup);
   }
+  terrainGroup!: THREE.Group;
 
   // ------------------------------------------------------------ 箱
   private buildBoxes(): void {
@@ -251,29 +258,51 @@ export class WorldView {
     }
   }
 
-  // ------------------------------------------------------------ 物資ビン
+  // ------------------------------------------------------------ 物資ビン (インスタンス化)
+  private binBody!: THREE.InstancedMesh; private binLid!: THREE.InstancedMesh; private binLight!: THREE.InstancedMesh;
+  private binOpen: number[] = [];
+  private binAnim = new Set<number>();
+  private binM = new THREE.Matrix4(); private binQ = new THREE.Quaternion(); private binV = new THREE.Vector3(); private binS = new THREE.Vector3(1, 1, 1);
+  private binE = new THREE.Euler();
   private buildBins(): void {
-    const bodyG = new THREE.BoxGeometry(1, 0.7, 0.9);
-    const lidG = new THREE.BoxGeometry(1.04, 0.14, 0.94);
-    const bodyM = new THREE.MeshLambertMaterial({ color: 0x2b3550 });
-    const lidM = new THREE.MeshLambertMaterial({ color: 0x4a5878 });
-    const lightG = new THREE.BoxGeometry(0.5, 0.05, 0.06);
-    for (const b of this.map.bins) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(bodyG, bodyM); body.position.y = -0.58 + 0.0;
-      body.scale.y = 1.35;
-      const hinge = new THREE.Group(); hinge.position.set(0, -0.1, -0.45);
-      const lid = new THREE.Mesh(lidG, lidM); lid.position.set(0, 0.05, 0.47);
-      hinge.add(lid);
-      const light = new THREE.Mesh(lightG, new THREE.MeshBasicMaterial({ color: b.tier === 3 ? 0xb66bff : b.tier === 2 ? 0x4aa8ff : 0x7affea }));
-      light.position.set(0, 0.14, 0.47);
-      hinge.add(light);
-      g.add(body, hinge);
-      g.position.set(b.x, b.y, b.z);
-      body.castShadow = true;
-      this.props.add(g);
-      this.binViews.push({ group: g, lid: hinge, light, opened: 0 });
-    }
+    const bins = this.map.bins;
+    const n = Math.max(1, bins.length);
+    this.binBody = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.945, 0.9), new THREE.MeshLambertMaterial({ color: 0x2b3550 }), n);
+    this.binLid = new THREE.InstancedMesh(new THREE.BoxGeometry(1.04, 0.14, 0.94), new THREE.MeshLambertMaterial({ color: 0x4a5878 }), n);
+    this.binLight = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.05, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+    this.binBody.count = this.binLid.count = this.binLight.count = bins.length;
+    const col = new THREE.Color();
+    bins.forEach((b, i) => {
+      this.binM.compose(this.binV.set(b.x, b.y - 0.475, b.z), this.binQ.identity(), this.binS);
+      this.binBody.setMatrixAt(i, this.binM);
+      this.setBinLid(i, 0);
+      col.setHex(b.tier === 3 ? 0xb66bff : b.tier === 2 ? 0x4aa8ff : 0x7affea);
+      this.binLight.setColorAt(i, col);
+      this.binOpen.push(0);
+    });
+    this.binBody.castShadow = false;
+    this.props.add(this.binBody, this.binLid, this.binLight);
+  }
+  private setBinLid(i: number, open: number): void {
+    const b = this.map.bins[i];
+    const ang = -open * 1.9;
+    // ヒンジ (x, y-0.03, z-0.45) を中心に回転
+    this.binQ.setFromEuler(this.binE.set(ang, 0, 0));
+    const hx = b.x, hy = b.y - 0.03, hz = b.z - 0.45;
+    const rot = (ox: number, oy: number, oz: number, out: THREE.Matrix4, mesh: THREE.InstancedMesh) => {
+      const v = this.binV.set(ox, oy, oz).applyQuaternion(this.binQ);
+      out.compose(v.set(hx + v.x, hy + v.y, hz + v.z), this.binQ, this.binS);
+      return mesh;
+    };
+    rot(0, 0.05, 0.47, this.binM, this.binLid).setMatrixAt(i, this.binM);
+    rot(0, 0.14, 0.47, this.binM, this.binLight).setMatrixAt(i, this.binM);
+    this.binLid.instanceMatrix.needsUpdate = true; this.binLight.instanceMatrix.needsUpdate = true;
+  }
+  openBin(id: number): void {
+    if (!this.map.bins[id] || this.binOpen[id] > 0) return;
+    this.binOpen[id] = 0.001; this.binAnim.add(id);
+    this.binLight.setColorAt(id, new THREE.Color(0x222222));
+    if (this.binLight.instanceColor) this.binLight.instanceColor.needsUpdate = true;
   }
 
   // ------------------------------------------------------------ 雲海・峡谷光
@@ -288,20 +317,13 @@ export class WorldView {
     void ringG;
   }
 
-  openBin(id: number): void {
-    const b = this.binViews[id];
-    if (b) b.opened = Math.max(b.opened, 0.001);
-  }
-
   update(dt: number): void {
     this.t += dt;
     for (const fn of this.animated) fn(this.t);
-    for (const b of this.binViews) {
-      if (b.opened > 0 && b.opened < 1) {
-        b.opened = Math.min(1, b.opened + dt * 3);
-        b.lid.rotation.x = -b.opened * 1.9;
-        (b.light.material as THREE.MeshBasicMaterial).color.setHex(0x222222);
-      }
+    for (const id of this.binAnim) {
+      this.binOpen[id] = Math.min(1, this.binOpen[id] + dt * 3);
+      this.setBinLid(id, this.binOpen[id]);
+      if (this.binOpen[id] >= 1) this.binAnim.delete(id);
     }
   }
 

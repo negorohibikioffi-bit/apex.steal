@@ -79,6 +79,7 @@ export class App {
   private lastToggleT = 0;
   private lastAbilityReady = [false, false];
   private lowFpsT = 0;
+  private cpuSim = 0; private cpuView = 0; private cpuHud = 0; private cpuRender = 0;
 
   constructor() {
     this.settings = this.save.data.settings;
@@ -93,6 +94,7 @@ export class App {
     pm.dispose();
     for (const sc of [this.lobby.scene, this.capsule.scene]) { sc.environment = this.envTex; sc.environmentIntensity = 0.7; }
     this.renderer.autoClear = true;
+    this.renderer.info.autoReset = false;
     this.input = new Input(this.canvas, this.settings);
     this.input.onPause = () => this.onEscape();
     this.input.onDevKey = () => this.dev.toggle();
@@ -509,7 +511,7 @@ export class App {
         this.fps = this.frames / this.fpsT; this.frames = 0; this.fpsT = 0;
         const info = this.renderer.info;
         const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
-        this.fpsText = `FPS ${this.fps.toFixed(0)}  (${this.frameMs.toFixed(1)}ms, worst ${this.worstMs.toFixed(0)}ms)\ncalls ${info.render.calls}  tris ${(info.render.triangles / 1000).toFixed(0)}k\ngeo ${info.memory.geometries} tex ${info.memory.textures}${mem ? `\nJS ${(mem.usedJSHeapSize / 1048576).toFixed(0)}MB` : ''}\nres ${this.renderer.getPixelRatio().toFixed(2)}x  ${this.canvas.width}x${this.canvas.height}`;
+        this.fpsText = `FPS ${this.fps.toFixed(0)}  (${this.frameMs.toFixed(1)}ms, worst ${this.worstMs.toFixed(0)}ms)\ncalls ${info.render.calls}  tris ${(info.render.triangles / 1000).toFixed(0)}k\ngeo ${info.memory.geometries} tex ${info.memory.textures}${mem ? `\nJS ${(mem.usedJSHeapSize / 1048576).toFixed(0)}MB` : ''}\nres ${this.renderer.getPixelRatio().toFixed(2)}x  ${this.canvas.width}x${this.canvas.height}\nCPU sim ${this.cpuSim.toFixed(1)} view ${this.cpuView.toFixed(1)} submit ${this.cpuRender.toFixed(1)} hud ${this.cpuHud.toFixed(1)} ms`;
         this.dev.tickInfo(this.fpsText);
       }
       this.frame(dtReal);
@@ -534,6 +536,7 @@ export class App {
       this.capsuleFrame(dtReal);
     } else if (this.screen === 'match' && this.match && this.view) {
       const m = this.match;
+      const t0 = performance.now();
       if (!this.paused && !this.freeze) {
         this.acc += dt;
         let steps = 0;
@@ -552,10 +555,16 @@ export class App {
       } else if (this.input.enabled) { /* ポーズ中 */ }
       // 武器取得などのフォーカスは Match.update で更新済み
       this.updateFreeCam(dtReal);
+      const t1 = performance.now();
       const cam = this.view.update(dtReal, this.mouseDX, this.mouseDY, this.w, this.hgt);
       this.mouseDX = this.mouseDY = 0;
+      const t2 = performance.now();
       this.view.render(r);
+      const t3 = performance.now();
       this.hud?.update(dtReal);
+      const t4 = performance.now();
+      const k = 0.05;
+      this.cpuSim += (t1 - t0 - this.cpuSim) * k; this.cpuView += (t2 - t1 - this.cpuView) * k; this.cpuRender += (t3 - t2 - this.cpuRender) * k; this.cpuHud += (t4 - t3 - this.cpuHud) * k;
       // 音: リスナーと風切り
       const f = new THREE.Vector3(0, 0, -1).applyEuler(this.view.camera.rotation);
       this.audio.setListener({ x: cam.pos.x, y: cam.pos.y, z: cam.pos.z }, f.x, f.y, f.z);

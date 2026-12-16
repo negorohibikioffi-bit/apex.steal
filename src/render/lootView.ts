@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { GroundItem, Match } from '../sim/match';
 import { RARITY_INFO, HEALS, type LootItem, type HealId } from '../data/items';
 import { AMMO_INFO, WEAPONS, type AmmoType } from '../data/weapons';
-import { buildWeaponModel } from './models';
+import { buildWeaponModel, mergeLeafMeshes } from './models';
 
 const matCache = new Map<string, THREE.Material>();
 function basic(color: number | string, opts: { emissive?: boolean } = {}): THREE.Material {
@@ -24,7 +24,7 @@ function makeItemMesh(it: LootItem): THREE.Group {
   const rc = RARITY_INFO[it.tier].color;
   switch (it.kind) {
     case 'weapon': {
-      const wm = buildWeaponModel(WEAPONS[it.id], (it.attach ?? {}) as never, true);
+      const wm = buildWeaponModel(WEAPONS[it.id], (it.attach ?? {}) as never, true, true);
       wm.group.scale.setScalar(1.15);
       wm.group.rotation.y = Math.PI / 2;
       wm.group.position.y = 0.18;
@@ -68,11 +68,13 @@ function makeItemMesh(it: LootItem): THREE.Group {
       break;
     }
   }
-  if (it.tier >= 2 || it.kind === 'weapon') {
+  mergeLeafMeshes(g);
+  if (it.tier >= 3 || it.kind === 'weapon') {
     const col = new THREE.Color(rc);
     const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: it.tier >= 3 ? 0.4 : 0.26, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     beam.position.y = 3.5; g.add(beam);
   }
+  g.traverse(o => { (o as THREE.Mesh).castShadow = false; });
   const base = new THREE.Mesh(baseGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(rc), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
   base.position.y = 0.01; g.add(base);
   return g;
@@ -92,7 +94,7 @@ export class LootView {
       const live = new Set<number>();
       for (const g of this.m.loot) {
         const d = Math.hypot(g.x - cx, g.z - cz);
-        if (d > 110) continue;
+        if (d > (g.item.tier >= 3 || g.item.kind === 'weapon' ? 90 : 55)) continue;
         live.add(g.id);
         const cur = this.views.get(g.id);
         if (!cur || cur.item.item !== g.item) {

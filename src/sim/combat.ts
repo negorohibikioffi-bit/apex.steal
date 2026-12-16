@@ -161,7 +161,7 @@ export class Combat {
   private onZeroHp(v: Actor, att: Actor | null, o: DamageOpts): void {
     const m = this.m;
     const mates = m.actors.filter(a => a.team === v.team && a !== v && a.state === 'alive');
-    if (mates.length > 0 && o.source !== 'zone') {
+    if (mates.length > 0) {
       v.state = 'down'; v.hp = 0; v.downHp = 100; v.reviveProgress = 0; v.downs += 1;
       v.heal = null; v.sliding = false; v.vault = null;
       if (att && att.team !== v.team) att.cd[1] = Math.max(0, att.cd[1] - 6);

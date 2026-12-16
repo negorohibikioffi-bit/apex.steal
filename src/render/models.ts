@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { WeaponDef } from '../data/weapons';
 import type { AttachSet } from '../data/attachments';
 import type { HeroDef, Palette } from '../data/characters';
@@ -31,10 +32,36 @@ function mesh(g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0, p
   return o;
 }
 
+/** 同じ親・同じマテリアルのメッシュを1つに統合して描画コールを減らす (userData.keep は除外) */
+export function mergeLeafMeshes(root: THREE.Object3D): void {
+  const nodes: THREE.Object3D[] = [];
+  root.traverse(o => nodes.push(o));
+  for (const g of nodes) {
+    const byMat = new Map<THREE.Material, THREE.Mesh[]>();
+    for (const c of g.children) {
+      const m = c as THREE.Mesh;
+      if (!m.isMesh || c.userData.keep || (m as unknown as THREE.InstancedMesh).isInstancedMesh || Array.isArray(m.material)) continue;
+      let l = byMat.get(m.material as THREE.Material);
+      if (!l) byMat.set(m.material as THREE.Material, (l = []));
+      l.push(m);
+    }
+    for (const [mat, list] of byMat) {
+      if (list.length < 2) continue;
+      const geos = list.map(m => { const gg = m.geometry.clone(); m.updateMatrix(); gg.applyMatrix4(m.matrix); return gg; });
+      const merged = mergeGeometries(geos, false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = true;
+      for (const m of list) g.remove(m);
+      g.add(mesh);
+    }
+  }
+}
+
 // ============================================================================ 武器
 export interface WeaponModel { group: THREE.Group; muzzle: THREE.Object3D; sightY: number; magObj: THREE.Object3D | null }
 
-export function buildWeaponModel(def: WeaponDef, att: AttachSet = {}, hand = false): WeaponModel {
+export function buildWeaponModel(def: WeaponDef, att: AttachSet = {}, hand = false, merge = false): WeaponModel {
   const v = def.view;
   const body = new THREE.MeshStandardMaterial({ color: v.body, roughness: 0.5, metalness: 0.25 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x252c3c, roughness: 0.6, metalness: 0.3 });
@@ -109,6 +136,7 @@ export function buildWeaponModel(def: WeaponDef, att: AttachSet = {}, hand = fal
   muz.position.set(0, h * 0.2, muzZ);
   g.add(muz);
   if (hand) g.scale.setScalar(0.9);
+  if (merge) mergeLeafMeshes(g);
   return { group: g, muzzle: muz, sightY, magObj };
 }
 
@@ -250,7 +278,7 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
         break;
       case 'rings':
         for (let i = 0; i < 2; i++) {
-          const r = new THREE.Mesh(new THREE.TorusGeometry(0.34 + i * 0.07, 0.012, 6, 30), mG); r.position.set(0, 0.2 + i * 0.28, 0); r.rotation.x = Math.PI / 2; torso.add(r); spin.push(r);
+          const r = new THREE.Mesh(new THREE.TorusGeometry(0.34 + i * 0.07, 0.012, 6, 30), mG); r.position.set(0, 0.2 + i * 0.28, 0); r.rotation.x = Math.PI / 2; r.userData.keep = true; torso.add(r); spin.push(r);
         }
         break;
       case 'horns':
@@ -260,7 +288,7 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
         const c = mesh(boxG(0.5 * SW, 0.95, 0.04), mS, 0, 0.15, 0.17, torso); c.position.y = 0.0;
         c.geometry = new THREE.CylinderGeometry(0.22, 0.38, 1.0, 8, 1, true, Math.PI * 0.6, Math.PI * 0.8);
         (c.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-        c.position.set(0, 0.2, 0.05);
+        c.position.set(0, 0.2, 0.05); c.userData.keep = true;
         sway.push({ o: c, amp: 0.12, ph: 1, ax: 'x' });
         break;
       }
@@ -288,12 +316,13 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
     }
   }
 
+  mergeLeafMeshes(group);
   // 武器
   let weaponObj: THREE.Group | null = null;
   const setWeapon = (def: WeaponDef | null, att: AttachSet) => {
     if (weaponObj) { weaponMount.remove(weaponObj); weaponObj = null; }
     if (!def) return;
-    const wm = buildWeaponModel(def, att, true);
+    const wm = buildWeaponModel(def, att, true, true);
     wm.group.rotation.y = 0;
     wm.group.scale.setScalar(1.3);
     weaponMount.add(wm.group);

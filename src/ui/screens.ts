@@ -8,6 +8,7 @@ import { buildSettings } from './settingsUi';
 import { drawBanner } from '../render/capsuleScene';
 import type { MatchResult } from '../sim/match';
 import { fmtTime } from '../core/math';
+import { codeLabel } from '../core/settings';
 
 const MODES = [
   { id: 'royale18', name: 'バトルロイヤル', sub: '18人 / 6チーム', players: 18 },
@@ -237,6 +238,14 @@ export function buildPause(app: App): HTMLElement {
     p.append(h('button', { class: 'btn', onClick: () => { const ids = HEROES.map(x => x.id); const i = (ids.indexOf(m.player.heroId) + 1) % ids.length; m.player.setHero(ids[i]); app.hud?.toast(`キャラ変更: ${m.player.hero.name}`, ''); } }, 'キャラクター切替'),
       h('button', { class: 'btn', onClick: () => { const pl = m.player; pl.inv.ammo = { light: 120, heavy: 100, shell: 36, sniper: 30, energy: 90 }; pl.inv.heals = { patch: 5, kit: 2, cell: 5, battery: 2 }; pl.cd = [0, 0]; pl.hp = pl.maxHp; app.hud?.toast('補充しました', 'good'); } }, '弾薬・回復を補充'));
   }
+  const keys = h('div', { class: 'dim', style: { fontSize: '12px', lineHeight: 1.7, marginTop: '10px', borderTop: '1px solid var(--line)', paddingTop: '8px' } });
+  const B = app.settings.bindings;
+  const L = (a: keyof typeof B) => codeLabel(B[a]);
+  keys.append(`移動 ${L('forward')}${L('left')}${L('back')}${L('right')} ／ ジャンプ ${L('jump')} ／ しゃがみ・スライド ${L('crouch')} ／ ダッシュ ${L('sprint')}`, h('br'),
+    `射撃 ${L('fire')} ／ ADS ${L('ads')} ／ リロード ${L('reload')} ／ 武器 ${L('weapon1')}・${L('weapon2')}`, h('br'),
+    `拾う・開ける・蘇生 ${L('interact')} ／ 能力 ${L('ability')} ／ アルティメット ${L('ultimate')}`, h('br'),
+    `ピン ${L('ping')} ／ マップ ${L('map')} ／ インベントリ ${L('inventory')} ／ おまかせ回復 ${L('autoHeal')} ／ 開発メニュー \``);
+  p.append(keys);
   p.append(h('button', { class: 'btn danger', onClick: () => { if (m.training || confirm('試合を放棄してロビーへ戻りますか?')) app.leaveMatch(); } }, 'ロビーへ戻る'));
   bg.append(p);
   return bg;

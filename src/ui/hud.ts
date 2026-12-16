@@ -36,6 +36,7 @@ export class Hud {
   private lastDirT: number[] = [];
   private dirIdx = 0;
   private abilReady = [true, false];
+  private miniT = 0;
 
   constructor(private host: () => HudHost, private onSound: (n: string, a?: unknown) => void) {
     this.root = h('div', { id: 'hud' });
@@ -234,7 +235,8 @@ export class Hud {
 
     // ミニマップ
     const jam = va.status.jam > 0;
-    drawMini(this.mini, m, va, 95, jam);
+    this.miniT -= dt;
+    if (this.miniT <= 0 || jam) { this.miniT = 0.05; drawMini(this.mini, m, va, 95, jam); }
 
     // 分隊
     this.updateSquad(m, me);

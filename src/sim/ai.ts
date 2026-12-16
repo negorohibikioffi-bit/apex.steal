@@ -110,7 +110,10 @@ export class AIBrain {
 
     // モード選択
     const tdist = seen ? Math.hypot(seen.x - a.x, seen.z - a.z) : 999;
-    if (engaged && (!seen!.vis || tdist > 30) && this.pickLootNear(13, a) && this.lootScoreNow() >= 4) {
+    const zoneFar = this.outsideZone() && this.zoneMargin() > 12;
+    if (zoneFar && (!engaged || !seen!.vis || tdist > 30) && !a.heal) {
+      this.mode = 'travel';
+    } else if (engaged && (!seen!.vis || tdist > 30) && this.pickLootNear(13, a) && this.lootScoreNow() >= 4) {
       this.mode = 'loot';
     } else if (engaged) {
       const knownVisible = seen!.vis && m.time - seen!.firstSeen >= this.d.react;
@@ -346,6 +349,12 @@ export class AIBrain {
       if (dist > 6) this.goTo(mem.x, mem.z, 4, false);
       c.crouch = dist < 22;
     }
+    // 安全地帯の外なら戦いながらでも円の中心へ寄る
+    if (this.outsideZone() && mem.vis) {
+      const z = m.zone!;
+      this.setMoveWorld(z.nx - a.x, z.nz - a.z);
+      c.moveX += this.strafeDir * 0.35;
+    }
     // 射撃判断
     const w = a.weapon;
     if (w && known && mem.vis && a.state === 'alive') {
@@ -556,6 +565,12 @@ export class AIBrain {
     if (z.phase >= 0 && (z.state === 'shrink' || z.remaining < 25) && z.outsideNext(a.x, a.z, 14)) return true;
     if (z.phase < 0 && z.remaining < 20 && z.outsideNext(a.x, a.z, 14)) return true;
     return false;
+  }
+  /** 現在の円の外側にどれだけ出ているか (m)。内側なら負 */
+  private zoneMargin(): number {
+    const z = this.m.zone; if (!z) return -99;
+    const a = this.a;
+    return Math.hypot(a.x - z.cx, a.z - z.cz) - z.r;
   }
   private idleMode(): Mode {
     const a = this.a, m = this.m;

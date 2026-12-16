@@ -27,7 +27,7 @@ export class GameView {
   fx = new FX();
   vm = new ViewModel();
   zoneWall = WorldView.makeZoneWall();
-  private views = new Map<number, ActorView>();
+  views = new Map<number, ActorView>();
   private shipMesh: THREE.Group;
   private shake = 0;
   private roll = 0;

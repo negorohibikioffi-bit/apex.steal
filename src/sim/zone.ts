@@ -4,12 +4,12 @@ import type { NavGrid } from './nav';
 
 export interface ZonePhase { wait: number; shrink: number; r: number; dps: number }
 export const ZONE_PHASES: ZonePhase[] = [
-  { wait: 80, shrink: 45, r: 150, dps: 2 },
-  { wait: 50, shrink: 40, r: 92, dps: 4 },
-  { wait: 40, shrink: 35, r: 52, dps: 6 },
-  { wait: 35, shrink: 30, r: 26, dps: 9 },
-  { wait: 30, shrink: 25, r: 9, dps: 12 },
-  { wait: 20, shrink: 20, r: 0.5, dps: 16 },
+  { wait: 120, shrink: 60, r: 150, dps: 2 },
+  { wait: 80, shrink: 55, r: 92, dps: 3 },
+  { wait: 65, shrink: 50, r: 52, dps: 5 },
+  { wait: 55, shrink: 45, r: 26, dps: 7 },
+  { wait: 45, shrink: 38, r: 9, dps: 10 },
+  { wait: 30, shrink: 30, r: 0.5, dps: 14 },
 ];
 export const ZONE_START_R = 330;
 
@@ -22,7 +22,7 @@ export class Zone {
   nx = 0; nz = 0; nr = ZONE_START_R;          // 次の円
   fx = 0; fz = 0; fr = ZONE_START_R;          // 縮小開始時の円
   dps = 1;
-  constructor(private rng: RNG, private nav: NavGrid | null, private phases: ZonePhase[] = ZONE_PHASES, initialWait = 55) {
+  constructor(private rng: RNG, private nav: NavGrid | null, private phases: ZonePhase[] = ZONE_PHASES, initialWait = 70) {
     this.timer = initialWait;
     this.chooseNext(0);
   }
