@@ -12,7 +12,7 @@ export interface Profile {
   name: string; level: number; xp: number; hero: string; banner: string; tracer: string; skins: Record<string, string>;
   mode: string; difficulty: 'easy' | 'normal' | 'hard'; players: number;
 }
-export interface OpenRecord { at: number; items: { id: string; dup: boolean; dust: number }[]; fixed: false }
+export interface OpenRecord { at: number; items: { id: string; dup: boolean; dust: number }[]; fixed: false; revealed?: boolean }
 export interface SaveData {
   v: 1;
   profile: Profile;
@@ -134,10 +134,15 @@ export class SaveManager {
     d.pity = res.pityCounter;
     d.openedTotal += 1;
     d.seedCounter += 1;
-    const rec: OpenRecord = { at: Date.now(), items, fixed: false };
+    const rec: OpenRecord = { at: Date.now(), items, fixed: false, revealed: false };
     d.lastOpen = rec;
     this.save();
     return rec;
+  }
+
+  /** 演出を最後まで見終えたことを記録 (未確認の報酬は次回に続きから表示できる) */
+  markRevealed(): void {
+    if (this.data.lastOpen && !this.data.lastOpen.revealed) { this.data.lastOpen.revealed = true; this.save(); }
   }
 
   exchangeDust(): boolean {
