@@ -11,6 +11,7 @@ import { buildHeroModel, type HeroRig } from './models';
 import { ViewModel } from './viewmodel';
 import { REWARD_BY_ID } from '../data/rewards';
 import type { TimeOfDay } from './sky';
+import { disposeTree } from './dispose';
 
 interface ActorView { rig: HeroRig; actor: Actor; wkey: string; canopy: THREE.Mesh; ghost: THREE.Mesh; skin: string; rotX: number }
 
@@ -165,7 +166,13 @@ export class GameView {
     on('footstep', e => { if (e.loud === 2 && e.actor.grounded) fx.particles.burst({ x: e.actor.x, y: e.actor.y + 0.05, z: e.actor.z }, 2, 0xb8c0cc, 1.2, 0.14, 0.4, 0); });
   }
 
-  dispose(): void { for (const o of this.offs) o(); this.offs = []; }
+  dispose(): void {
+    for (const o of this.offs) o();
+    this.offs = [];
+    disposeTree(this.scene);
+    disposeTree(this.vm.scene);
+    this.scene.clear(); this.vm.scene.clear();
+  }
 
   // ------------------------------------------------------------ フレーム更新
   setTime(t: TimeOfDay): void { this.world.setTime(t); }

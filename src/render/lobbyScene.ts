@@ -5,6 +5,7 @@ import { WEAPONS } from '../data/weapons';
 import { REWARD_BY_ID } from '../data/rewards';
 import { glowSprite } from './textures';
 import { damp } from '../core/math';
+import { disposeTree } from './dispose';
 
 const SIGNATURE: Record<string, string> = { mio: 'staccato', garo: 'bassdrum', rin: 'flute', noa: 'harp', zai: 'cymbal', vera: 'metronome', bolt: 'arpeggio', kiri: 'longnote' };
 
@@ -94,7 +95,7 @@ export class LobbyScene {
   /** 中央キャラクターと分隊の表示を更新 */
   setSquad(hero: string, mates: string[], skin = '', skins: Record<string, string> = {}): void {
     this.hero = hero; this.squad = mates;
-    for (const r of this.rigs) this.scene.remove(r.g);
+    for (const r of this.rigs) { this.scene.remove(r.g); disposeTree(r.g); }
     this.rigs = [];
     const list = [hero, ...mates];
     list.forEach((id, i) => {

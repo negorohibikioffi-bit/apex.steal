@@ -7,7 +7,7 @@ Three.js + TypeScript + Vite で構築しており、**画像・音声・モデ�
 「AIと一緒にブラウザゲームを作ってみた」という動画のための、実際に遊べる実験作品です。
 プレイヤー1人＋AI味方2人のチームで、AIの敵チームと戦います（オンライン対戦はありません）。
 
-![ロビー](docs/screenshots/lobby.png)
+![ロビー](docs/screenshots/lobby.jpg)
 
 ## 遊び方 (3ステップ)
 
@@ -61,7 +61,7 @@ npm run build && npm run preview   # 実行用ビルド (dist/) → http://local
 ## 開発
 
 ```bash
-npm test             # 自動テスト (Vitest, 約50件: 戦闘/武器/保存/報酬/勝敗/AI/移動/能力)
+npm test             # 自動テスト (Vitest, 50件: 戦闘/武器/保存/報酬/勝敗/AI/移動/能力)
 npm run typecheck    # TypeScript 型検査
 npm run docs         # データ定義から設定資料(docs/*.md)を再生成
 ```

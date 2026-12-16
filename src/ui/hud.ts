@@ -37,6 +37,7 @@ export class Hud {
   private dirIdx = 0;
   private abilReady = [true, false];
   private miniT = 0;
+  private tick = 0;
 
   constructor(private host: () => HudHost, private onSound: (n: string, a?: unknown) => void) {
     this.root = h('div', { id: 'hud' });
@@ -186,25 +187,29 @@ export class Hud {
     q('xh-t', `width:2px;height:9px;left:-1px;top:${-px - 9}px`); q('xh-b', `width:2px;height:9px;left:-1px;top:${px}px`);
     q('xh-l', `height:2px;width:9px;top:-1px;left:${-px - 9}px`); q('xh-r', `height:2px;width:9px;top:-1px;left:${px}px`);
 
+    // 以降は 30Hz 相当に間引く (DOM 更新の負荷軽減)
+    this.tick++;
+    const slow = (this.tick & 1) === 0;
     // コンパス
     const bearing = ((-va.viewYaw() / DEG) % 360 + 360) % 360;
     const labels: [number, string][] = [[0, '北'], [45, '北東'], [90, '東'], [135, '南東'], [180, '南'], [225, '南西'], [270, '西'], [315, '北西']];
     const ppd = 2.4;
     let ci = 0;
-    for (const [deg, t] of labels) {
+    if (slow) for (const [deg, t] of labels) {
       const c = this.compassItems[ci++];
       const d = wrapAngle((deg - bearing) * DEG) / DEG;
       c.style.left = 210 + d * ppd + 'px'; c.style.display = Math.abs(d) < 90 ? '' : 'none'; setText(c, t);
       c.className = 'c' + (deg === 0 ? ' n' : '');
     }
-    for (let i = 0; i < 16; i++) {
+    ci = Math.max(ci, 8);
+    if (slow) for (let i = 0; i < 16; i++) {
       const c = this.compassItems[ci++];
       const deg = i * 22.5 + 11.25;
       const d = wrapAngle((deg - bearing) * DEG) / DEG;
       c.style.left = 210 + d * ppd + 'px'; c.style.display = Math.abs(d) < 90 && i % 2 === 0 ? '' : 'none'; setText(c, '·'); c.className = 'c';
     }
     let mi = 0;
-    for (const p of m.pings) {
+    if (slow) for (const p of m.pings) {
       if (p.team !== me.team || mi >= 6) continue;
       const c = this.compassItems[24 + mi++];
       const b = ((Math.atan2(p.x - va.x, -(p.z - va.z)) / DEG) + 360) % 360;
@@ -212,7 +217,7 @@ export class Hud {
       c.style.display = Math.abs(d) < 90 ? '' : 'none'; c.style.left = 210 + d * ppd + 'px';
       c.style.background = p.kind === 'enemy' ? '#ff5d5d' : p.kind === 'loot' ? '#ffb347' : '#38e8ff';
     }
-    for (; mi < 6; mi++) this.compassItems[24 + mi].style.display = 'none';
+    if (slow) for (; mi < 6; mi++) this.compassItems[24 + mi].style.display = 'none';
 
     // ゾーン表示
     const zt = this.root.querySelector('#zt') as HTMLElement;
@@ -238,15 +243,8 @@ export class Hud {
     this.miniT -= dt;
     if (this.miniT <= 0 || jam) { this.miniT = 0.05; drawMini(this.mini, m, va, 95, jam); }
 
-    // 分隊
-    this.updateSquad(m, me);
-    // バイタル
-    this.updateVitals(va);
-    // 武器・能力
-    this.updateWeapon(va);
-    // プロンプト
-    this.updatePrompt(m, va, host);
-    // マーカー (ピン・味方名)
+    // 分隊・バイタル・武器・プロンプトは間引いて更新、マーカーは位置追従のため毎フレーム
+    if (slow) { this.updateSquad(m, me); this.updateVitals(va); this.updateWeapon(va); this.updatePrompt(m, va, host); }
     this.updateMarkers(m, va, host);
     // 画面効果
     setStyle(this.el.flDown, 'opacity', va.state === 'down' ? '0.9' : '0');

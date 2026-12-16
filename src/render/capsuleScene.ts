@@ -4,6 +4,7 @@ import { RARITY_INFO, type Rarity } from '../data/items';
 import { REWARD_BY_ID, type RewardDef } from '../data/rewards';
 import { heroDef } from '../data/characters';
 import { damp, lerp, clamp } from '../core/math';
+import { disposeTree } from './dispose';
 
 export type CapPhase = 'idle' | 'charging' | 'burst' | 'reveal' | 'done';
 export interface CapCallbacks { onBurst?: (maxRarity: Rarity) => void; onReveal?: (i: number, r: RewardDef, rarity: Rarity) => void; onDone?: () => void }
@@ -174,7 +175,7 @@ export class CapsuleScene {
     this.phase = 'idle';
   }
   private reset(): void {
-    for (const c of this.cards) { this.scene.remove(c.mesh); this.scene.remove(c.glow); c.tex.dispose(); }
+    for (const c of this.cards) { this.scene.remove(c.mesh); this.scene.remove(c.glow); disposeTree(c.mesh); c.glow.material.dispose(); }
     this.cards = [];
     this.phase = 'idle'; this.charge = 0; this.revealIdx = 0; this.revealT = 0; this.burstT = 0; this.flash = 0;
     this.shellA.position.set(0, 0, 0); this.shellB.position.set(0, 0, 0); this.shellA.visible = this.shellB.visible = true; this.inner.visible = true;
