@@ -91,10 +91,10 @@ export class ViewModel {
     const ads = a.adsT;
     const eased = ads * ads * (3 - 2 * ads);
     // 位置
-    const hipX = 0.15, hipY = -0.15 - def.view.height * 0.3, hipZ = -0.3;
+    const hipX = 0.19, hipY = -0.2 - def.view.height * 0.3, hipZ = -0.56;
     let px = lerp(hipX, 0, eased) + bx + this.sway.x;
-    let py = lerp(hipY, -wm.sightY - 0.002, eased) + by + this.sway.y;
-    let pz = lerp(hipZ, -0.26, eased) + this.recoil * 0.035;
+    let py = lerp(hipY, -wm.sightY * 0.82 - 0.002, eased) + by + this.sway.y;
+    let pz = lerp(hipZ, -0.3, eased) + this.recoil * 0.035;
     let rx = this.recoil * 0.05 + this.sway.y * 0.6, ry = this.sway.x * 0.8, rz = 0;
     // 切り替え
     if (a.switchT > 0) { const k = a.switchT / Math.max(0.05, a.weapon!.stats.switchTime); py -= k * 0.25; rx -= k * 0.5; }
@@ -124,6 +124,7 @@ export class ViewModel {
     }
     this.healItem.visible = healShow;
     wm.group.visible = !healShow || true;
+    wm.group.scale.setScalar(0.8);
     wm.group.position.set(px, py, pz);
     wm.group.rotation.set(rx, ry, rz);
     // マズルフラッシュ

@@ -30,7 +30,7 @@ export class Terrain {
     let h = vnoise(x / 60, z / 60) * 3.4 + vnoise(x / 23 + 7.3, z / 23 - 3.1) * 1.0 + vnoise(x / 9, z / 9) * 0.18;
     // 外周は緩やかに盛り上がる(壁として見せる)
     const edge = Math.max(Math.abs(x), Math.abs(z)) - (HALF - 10);
-    if (edge > 0) h += edge * edge * 0.04;
+    if (edge > 0) h += Math.min(edge * edge * 0.04, 28);
     // リフト峡谷
     const d = Math.abs(z - riftZ(x)) / Math.sqrt(1 + riftSlope(x) ** 2);
     h -= 9.5 * (1 - smoothstep(6, 21, d));

@@ -6,7 +6,7 @@ export interface SkyPreset {
   fog: number; fogNear: number; fogFar: number; sunDir: [number, number, number]; stars: number; exposure: number;
 }
 export const SKY: Record<TimeOfDay, SkyPreset> = {
-  day: { top: 0x2f7fd8, horizon: 0xbfe6f5, bottom: 0x8fb4c8, sun: 0xfff2d6, sunInt: 2.6, hemiSky: 0xbfe0ff, hemiGround: 0x5a6a5a, hemiInt: 1.15, fog: 0xa8d4e8, fogNear: 90, fogFar: 520, sunDir: [-0.5, 0.75, 0.35], stars: 0, exposure: 1.0 },
+  day: { top: 0x2f7fd8, horizon: 0xbfe6f5, bottom: 0x8fb4c8, sun: 0xfff2d6, sunInt: 2.3, hemiSky: 0xa9cff0, hemiGround: 0x4a5a4a, hemiInt: 0.85, fog: 0xa8d4e8, fogNear: 90, fogFar: 520, sunDir: [-0.5, 0.75, 0.35], stars: 0, exposure: 1.0 },
   dusk: { top: 0x2a1f5c, horizon: 0xff9b6a, bottom: 0x7a4a6a, sun: 0xffb27a, sunInt: 2.2, hemiSky: 0xb48cc8, hemiGround: 0x4a3a50, hemiInt: 0.95, fog: 0xd9857a, fogNear: 70, fogFar: 460, sunDir: [-0.85, 0.28, 0.4], stars: 0.35, exposure: 1.0 },
   night: { top: 0x040716, horizon: 0x16254a, bottom: 0x0a1020, sun: 0x8fb4ff, sunInt: 0.55, hemiSky: 0x3a5088, hemiGround: 0x141a2c, hemiInt: 0.75, fog: 0x0c1430, fogNear: 50, fogFar: 380, sunDir: [0.4, 0.6, -0.5], stars: 1, exposure: 1.1 },
 };

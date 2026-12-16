@@ -109,7 +109,7 @@ export class WorldView {
     const col = new Float32Array(pos.count * 3);
     const c = new THREE.Color();
     const grassA = new THREE.Color(0x3fb083), grassB = new THREE.Color(0x2a8c7a), rock = new THREE.Color(0x6f6b88);
-    const rift = new THREE.Color(0x3a2f66), pad = new THREE.Color(0x9aa4b8), sand = new THREE.Color(0xc9b78a);
+    const rift = new THREE.Color(0x3a2f66), pad = new THREE.Color(0x56627a), sand = new THREE.Color(0xb7a57a);
     const train = this.map.isTraining;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
@@ -306,7 +306,7 @@ export class WorldView {
   }
 
   /** 安全地帯の壁と次の円を描く */
-  static makeZoneWall(): { group: THREE.Group; update: (cx: number, cz: number, r: number, nx: number, nz: number, nr: number, shrinking: boolean, t: number) => void } {
+  static makeZoneWall(): { group: THREE.Group; update: (cx: number, cz: number, r: number, nx: number, nz: number, nr: number, shrinking: boolean, t: number, camX?: number, camZ?: number) => void } {
     const group = new THREE.Group();
     const hex = hexTexture();
     hex.repeat.set(24, 3);
@@ -324,7 +324,10 @@ export class WorldView {
     group.add(wall, next, nextWall);
     return {
       group,
-      update(cx, cz, r, nx, nz, nr, shrinking, t) {
+      update(cx, cz, r, nx, nz, nr, shrinking, t, camX = 0, camZ = 0) {
+        const dWall = Math.abs(r - Math.hypot(camX - cx, camZ - cz));
+        wallMat.opacity = 0.42 * Math.max(0.05, 1 - dWall / 160);
+        wall.visible = r < 500;
         wall.position.x = cx; wall.position.z = cz; wall.scale.set(r, 1, r);
         hex.offset.y = -t * 0.05; hex.repeat.x = Math.max(8, r / 6);
         wallMat.color.setHex(shrinking ? 0xff6a5a : 0x38b6ff);

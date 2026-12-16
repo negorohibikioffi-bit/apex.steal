@@ -11,7 +11,7 @@ import { codeLabel } from '../core/settings';
 export function buildInventory(app: App): HTMLElement {
   const m = app.match!;
   const a = m.player;
-  const root = h('div', { class: 'hud-abs invpanel panel screen' });
+  const root = h('div', { class: 'hud-abs invpanel panel' });
   root.style.pointerEvents = 'auto';
   const body = h('div');
   const render = () => {

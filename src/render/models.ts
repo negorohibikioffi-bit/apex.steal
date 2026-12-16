@@ -36,8 +36,8 @@ export interface WeaponModel { group: THREE.Group; muzzle: THREE.Object3D; sight
 
 export function buildWeaponModel(def: WeaponDef, att: AttachSet = {}, hand = false): WeaponModel {
   const v = def.view;
-  const body = new THREE.MeshStandardMaterial({ color: v.body, roughness: 0.45, metalness: 0.5 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x151a26, roughness: 0.6, metalness: 0.6 });
+  const body = new THREE.MeshStandardMaterial({ color: v.body, roughness: 0.5, metalness: 0.25 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x252c3c, roughness: 0.6, metalness: 0.3 });
   const accent = new THREE.MeshStandardMaterial({ color: v.accent, emissive: v.accent, emissiveIntensity: 0.9, roughness: 0.4 });
   const g = new THREE.Group();
   const len = v.len, h = v.height;
@@ -139,17 +139,17 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
   const group = new THREE.Group();
   const root = new THREE.Group();
   group.add(root);
-  root.scale.setScalar(b.height);
+  root.scale.setScalar(b.height * 0.93);
   const SW = b.shoulder, TW = b.torso;
 
   // 脚
   const mkLeg = (side: number): { piv: THREE.Group; low: THREE.Group } => {
-    const piv = new THREE.Group(); piv.position.set(side * 0.1 * SW, 0.93, 0);
-    const up = mesh(cylG(0.085, 0.07, 0.46 * b.legs, 8), mS, 0, -0.23 * b.legs, 0, piv);
+    const piv = new THREE.Group(); piv.position.set(side * 0.12 * SW, 0.93, 0);
+    const up = mesh(cylG(0.115, 0.09, 0.46 * b.legs, 8), mS, 0, -0.23 * b.legs, 0, piv);
     up.castShadow = true;
     const low = new THREE.Group(); low.position.set(0, -0.46 * b.legs, 0);
-    mesh(cylG(0.07, 0.06, 0.46 * b.legs, 8), mP, 0, -0.23 * b.legs, 0, low);
-    mesh(boxG(0.11, 0.07, 0.2), mA, 0, -0.46 * b.legs + 0.035, -0.04, low);
+    mesh(cylG(0.09, 0.075, 0.46 * b.legs, 8), mP, 0, -0.23 * b.legs, 0, low);
+    mesh(boxG(0.15, 0.09, 0.27), mA, 0, -0.46 * b.legs + 0.045, -0.05, low);
     piv.add(low); root.add(piv);
     return { piv, low };
   };
@@ -159,14 +159,14 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
 
   // 胴
   const torso = new THREE.Group(); torso.position.set(0, hipY, 0); root.add(torso);
-  mesh(boxG(0.34 * TW, 0.2, 0.22), mS, 0, 0.1, 0, torso);
-  const chest = mesh(boxG(0.42 * SW * TW, 0.36, 0.27), mP, 0, 0.38, 0, torso);
-  mesh(boxG(0.3 * TW, 0.1, 0.02), mA, 0, 0.42, -0.14, torso);
+  mesh(boxG(0.4 * TW, 0.24, 0.27), mS, 0, 0.1, 0, torso);
+  const chest = mesh(boxG(0.52 * SW * TW, 0.42, 0.31), mP, 0, 0.4, 0, torso);
+  mesh(boxG(0.34 * TW, 0.1, 0.02), mA, 0, 0.44, -0.16, torso);
   void chest;
   // 頭
-  const headG = new THREE.Group(); headG.position.set(0, 0.74, 0); torso.add(headG);
+  const headG = new THREE.Group(); headG.position.set(0, 0.76, 0); torso.add(headG);
   mesh(cylG(0.045, 0.05, 0.1, 8), mK, 0, -0.04, 0, headG);
-  mesh(sphG(0.125), b.head === 'helm' ? mS : mK, 0, 0.1, 0, headG);
+  mesh(sphG(0.145), b.head === 'helm' ? mS : mK, 0, 0.1, 0, headG);
   switch (b.head) {
     case 'round':
       mesh(sphG(0.132), mP, 0, 0.14, 0.015, headG).scale.set(1, 0.7, 1.02);
@@ -196,18 +196,18 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
   }
   // 腕
   const mkArm = (side: number): { piv: THREE.Group; fore: THREE.Group } => {
-    const piv = new THREE.Group(); piv.position.set(side * (0.22 * SW + 0.05), 0.5, 0);
-    mesh(sphG(0.075), mP, 0, 0, 0, piv);
-    mesh(cylG(0.055, 0.05, 0.3, 8), mP, 0, -0.15, 0, piv);
+    const piv = new THREE.Group(); piv.position.set(side * (0.27 * SW + 0.06), 0.55, 0);
+    mesh(sphG(0.095), mP, 0, 0, 0, piv);
+    mesh(cylG(0.075, 0.065, 0.3, 8), mP, 0, -0.15, 0, piv);
     const fore = new THREE.Group(); fore.position.set(0, -0.3, 0);
-    mesh(cylG(0.05, 0.045, 0.28, 8), mS, 0, -0.14, 0, fore);
-    mesh(boxG(0.07, 0.08, 0.09), mA, 0, -0.3, 0, fore);
+    mesh(cylG(0.065, 0.055, 0.28, 8), mS, 0, -0.14, 0, fore);
+    mesh(boxG(0.1, 0.1, 0.12), mA, 0, -0.32, 0, fore);
     piv.add(fore); torso.add(piv);
     return { piv, fore };
   };
   const armL = mkArm(-1), armR = mkArm(1);
   const weaponMount = new THREE.Group(); torso.add(weaponMount);
-  weaponMount.position.set(0.17 * SW, 0.34, -0.36);
+  weaponMount.position.set(0.14 * SW, 0.3, -0.4);
 
   // 特徴パーツ
   const sway: { o: THREE.Object3D; amp: number; ph: number; ax: 'x' | 'z' }[] = [];
@@ -295,6 +295,7 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
     if (!def) return;
     const wm = buildWeaponModel(def, att, true);
     wm.group.rotation.y = 0;
+    wm.group.scale.setScalar(1.3);
     weaponMount.add(wm.group);
     weaponObj = wm.group;
   };
@@ -309,26 +310,28 @@ export function buildHeroModel(hero: HeroDef, palOverride?: Partial<Palette>): H
     slideK += ((s.sliding ? 1 : 0) - slideK) * Math.min(1, dt * 12);
     const swing = Math.sin(cyc) * 0.9 * sp * (s.grounded ? 1 : 0.2);
     legL.piv.rotation.x = swing; legR.piv.rotation.x = -swing;
-    legL.low.rotation.x = Math.max(0, -swing) * 1.2; legR.low.rotation.x = Math.max(0, swing) * 1.2;
-    // しゃがみ: 股関節を下げ膝を曲げる
+    legL.low.rotation.x = Math.min(0, swing) * 1.3; legR.low.rotation.x = Math.min(0, -swing) * 1.3;
+    // しゃがみ/スライド: 股関節を下げ、膝を曲げる
     const crouchDrop = 0.38 * crouchK + 0.5 * slideK;
     const kneeBend = 1.2 * crouchK + 1.3 * slideK;
     if (crouchK > 0.01 || slideK > 0.01) {
-      legL.piv.rotation.x = -kneeBend * 0.5 + swing * (1 - crouchK) ; legR.piv.rotation.x = -kneeBend * 0.5 - swing * (1 - crouchK);
-      legL.low.rotation.x = kneeBend; legR.low.rotation.x = kneeBend;
+      const k = Math.min(1, crouchK + slideK);
+      legL.piv.rotation.x = kneeBend * 0.55 + swing * (1 - k); legR.piv.rotation.x = kneeBend * 0.55 - swing * (1 - k);
+      legL.low.rotation.x = -kneeBend; legR.low.rotation.x = -kneeBend;
     }
     legL.piv.position.y = legR.piv.position.y = 0.93 - crouchDrop;
     torso.position.y = hipY - crouchDrop + Math.abs(Math.sin(cyc)) * 0.03 * sp;
-    torso.rotation.x = (s.sprint ? 0.25 : 0) + slideK * -0.5;
-    // 腕: 武器を構える
+    torso.rotation.x = (s.sprint ? -0.22 : 0) + slideK * 0.45;
+    // 腕: 武器を構える (回転 +x で前方へ上がる)
     const aim = Math.max(-0.7, Math.min(0.7, s.aimPitch));
-    armR.piv.rotation.set(-1.35 + aim * 0.6, 0, -0.1);
-    armR.fore.rotation.x = -0.35;
-    armL.piv.rotation.set(-1.25 + aim * 0.6, 0, 0.5);
-    armL.fore.rotation.x = -0.5;
-    if (s.sprint) { armR.piv.rotation.x = -0.6; armL.piv.rotation.x = -0.4 + swing * 0.5; weaponMount.rotation.x = 0.4; } else weaponMount.rotation.x = aim * 0.6;
-    if (s.healing) { armR.piv.rotation.x = -1.7; armL.piv.rotation.x = -1.6; }
-    headG.rotation.x = -aim * 0.6;
+    armR.piv.rotation.set(1.28 + aim * 0.6, 0, -0.16);
+    armR.fore.rotation.x = 0.3;
+    armL.piv.rotation.set(1.18 + aim * 0.6, 0, 0.3);
+    armL.fore.rotation.x = 0.55;
+    weaponMount.rotation.x = aim * 0.6;
+    if (s.sprint) { armR.piv.rotation.x = 0.7; armL.piv.rotation.x = 0.5 - swing * 0.5; weaponMount.rotation.x = -0.5; }
+    if (s.healing) { armR.piv.rotation.x = 1.7; armL.piv.rotation.x = 1.6; }
+    headG.rotation.x = aim * 0.6;
     // ダウン: 伏せ
     group.rotation.x = -Math.PI / 2 * downK;
     group.position.y = 0.18 * downK;

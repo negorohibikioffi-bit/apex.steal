@@ -181,6 +181,7 @@ export class Actor implements Body {
   // ---------------------------------------------------------------- 降下
   private skydive(cmd: Cmd, dt: number, m: Match): void {
     const w = m.world;
+    this.x = clamp(this.x, -238, 238); this.z = clamp(this.z, -238, 238);
     const ground = w.groundAt(this.x, this.z, 9999, 0.3, 0);
     const alt = this.y - ground;
     if (this.phase === 'dive' && alt < 55) this.phase = 'chute';

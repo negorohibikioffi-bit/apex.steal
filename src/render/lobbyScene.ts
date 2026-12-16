@@ -106,7 +106,7 @@ export class LobbyScene {
       const g = new THREE.Group(); g.add(rig.group);
       const x = i === 0 ? 0 : i === 1 ? -2.4 : 2.4, z = i === 0 ? 0 : -1.2;
       g.position.set(x, 0, z);
-      g.rotation.y = i === 0 ? 0 : i === 1 ? 0.35 : -0.35;
+      g.rotation.y = Math.PI + (i === 0 ? 0 : i === 1 ? -0.35 : 0.35);
       g.scale.setScalar(i === 0 ? 1.2 : 1.0);
       g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true; });
       this.scene.add(g);
@@ -127,7 +127,7 @@ export class LobbyScene {
     this.rigs.forEach((r, i) => {
       const sway = Math.sin(this.t * 0.8 + i) * 0.06;
       r.rig.animate(dt, { ...IDLE_STATE });
-      r.g.children[0].rotation.y = sway + (i === 0 ? Math.sin(this.t * 0.37) * 0.22 : 0);
+      r.g.children[0].rotation.y = sway + (i === 0 ? 0.4 + Math.sin(this.t * 0.37) * 0.2 : 0.3);
       r.g.position.y = Math.sin(this.t * 1.6 + i * 2) * 0.012;
       const s = (i === 0 ? 1.2 : 1.0) * (1 + this.pop * 0.12 * (i === 0 ? 1 : 0.2));
       r.g.scale.setScalar(s);

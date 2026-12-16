@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Input } from './core/input';
 import { SaveManager, type MatchRecord } from './core/storage';
 import { sanitizeSettings, type Settings, DEFAULT_BINDINGS } from './core/settings';
@@ -44,6 +45,7 @@ export class App {
   screenEl: HTMLElement | null = null;
   overlay: HTMLElement | null = null;
   wipe = h('div', { id: 'wipe' });
+  envTex!: THREE.Texture;
   paused = false;
   invOpen = false;
   mapOpen = false;
@@ -85,7 +87,11 @@ export class App {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    for (const sc of [this.lobby.scene, this.capsule.scene]) { sc.environment = this.envTex; sc.environmentIntensity = 0.7; }
     this.renderer.autoClear = true;
     this.input = new Input(this.canvas, this.settings);
     this.input.onPause = () => this.onEscape();
@@ -214,6 +220,8 @@ export class App {
     this.setScreenEl(null);
     this.match = new Match(cfg);
     this.view = new GameView(this.match, this.settings);
+    this.view.scene.environment = this.envTex; this.view.scene.environmentIntensity = 0.45;
+    this.view.vm.scene.environment = this.envTex; this.view.vm.scene.environmentIntensity = 0.8;
     this.view.setTime(this.timeOfDay);
     const tc = this.save.data.profile.tracer;
     this.view.tracerColorOverride = tc && REWARD_BY_ID[tc]?.colors ? REWARD_BY_ID[tc].colors![0] : '';
@@ -361,6 +369,7 @@ export class App {
     on = on ?? !this.invOpen;
     if (on === this.invOpen) return;
     this.invOpen = on;
+    this.input.uiKeys = this.invOpen || this.mapOpen;
     if (on) {
       this.expectUnlock = true; this.input.exitLock(); this.input.enabled = false; this.input.clear();
       this.invEl = buildInventory(this);
@@ -375,6 +384,7 @@ export class App {
     on = on ?? !this.mapOpen;
     if (on === this.mapOpen) return;
     this.mapOpen = on;
+    this.input.uiKeys = this.invOpen || this.mapOpen;
     if (on) {
       this.expectUnlock = true; this.input.exitLock(); this.input.enabled = false; this.input.clear();
       const m = this.match;

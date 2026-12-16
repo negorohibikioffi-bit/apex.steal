@@ -13,6 +13,8 @@ export class Input {
   wheel = 0;
   locked = false;
   enabled = false; // ゲームプレイ入力を受け付けるか(メニュー中は false)
+  /** インベントリ/マップ表示中でも開閉キーだけは受け付ける */
+  uiKeys = false;
   settings: Settings;
   onPause?: () => void;
   onLockChange?: (locked: boolean) => void;
@@ -57,7 +59,10 @@ export class Input {
     if (isDown && e.code === 'Backquote') { this.onDevKey?.(); e.preventDefault(); return; }
     if (this.onRawKey && isDown && this.onRawKey(e)) { e.preventDefault(); return; }
     if (isDown && e.code === 'Escape' && !e.repeat) { this.onPause?.(); return; }
-    if (!this.enabled) return;
+    if (!this.enabled) {
+      if (this.uiKeys && isDown && !e.repeat && (e.code === this.settings.bindings.inventory || e.code === this.settings.bindings.map)) { this.pressedFrame.add(e.code); e.preventDefault(); }
+      return;
+    }
     if (['Tab', 'Space', 'F1', 'F3'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault();
     if (isDown) { if (!this.down.has(e.code)) this.pressedFrame.add(e.code); this.down.add(e.code); }
     else if (this.down.delete(e.code)) this.releasedFrame.add(e.code);

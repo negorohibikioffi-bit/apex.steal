@@ -245,7 +245,7 @@ export class CapsuleScene {
     (this.inner.material as THREE.MeshBasicMaterial).color.copy(col).lerp(new THREE.Color(0xffffff), this.charge * 0.5);
     this.inner.scale.setScalar(0.9 + this.charge * 0.5 + Math.sin(this.t * 14) * 0.03 * this.charge);
     (this.glow.material as THREE.SpriteMaterial).color.copy(col);
-    this.glow.scale.setScalar(4 + this.charge * 9 + (this.phase === 'burst' ? 6 : 0));
+    this.glow.scale.setScalar(4 + this.charge * 4.5 + (this.phase === "burst" ? 5 : 0));
     (this.glow.material as THREE.SpriteMaterial).opacity = 0.5 + this.charge * 0.5;
     this.light.color.copy(col); this.light.intensity = 5 + this.charge * 60 + this.flash * 160;
     (this.ringA.material as THREE.MeshBasicMaterial).color.copy(col);

@@ -199,7 +199,7 @@ export class GameView {
     // ゾーン
     if (m.zone) {
       const z = m.zone;
-      this.zoneWall.update(z.cx, z.cz, z.r, z.nx, z.nz, z.nr, z.state === 'shrink', this.t);
+      this.zoneWall.update(z.cx, z.cz, z.r, z.nx, z.nz, z.nr, z.state === 'shrink', this.t, va.x, va.z);
     }
 
     // アクター
@@ -279,7 +279,10 @@ export class GameView {
   private fovKick = 0;
 
   render(r: THREE.WebGLRenderer): void {
+    r.autoClear = true;
     r.render(this.scene, this.camera);
+    r.autoClear = false;
     this.vm.render(r);
+    r.autoClear = true;
   }
 }
